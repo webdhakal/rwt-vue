@@ -1,0 +1,35 @@
+<?php
+
+namespace {{serviceNamespace}};
+
+use {{interfaceNamespace}}\{{interfaceName}};
+
+class {{serviceName}}
+{
+    public function __construct(protected {{interfaceName}} ${{name}}Repository){}
+
+    public function all()
+    {
+        return $this->{{name}}Repository->all();
+    }
+
+    public function find(string $id)
+    {
+        return $this->{{name}}Repository->findOne($id);
+    }
+
+    public function store($data)
+    {
+        return $this->{{name}}Repository->store($data);
+    }
+
+    public function update($data, string $id)
+    {
+        return $this->{{name}}Repository->update($data, $id);
+    }
+
+    public function delete($id)
+    {
+        return $this->{{name}}Repository->destroy($id);
+    }
+}

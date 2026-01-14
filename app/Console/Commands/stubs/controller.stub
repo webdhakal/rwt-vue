@@ -1,0 +1,68 @@
+<?php
+
+namespace {{controllerNamespace}};
+
+use App\Base\BaseController as Controller;
+
+use {{interfaceNamespace}}\{{interfaceName}};
+use {{requestNamespace}}\{{name}}Request;
+use {{classPath}}\Transformers\{{name}}Collection;
+use {{classPath}}\Transformers\{{name}}Resource;
+
+class {{controllerName}} extends Controller
+{
+    public function __construct(protected {{interfaceName}} ${{lowerName}}Repository) {}
+
+    public function index()
+    {
+        ${{pluralName}} = $this->{{lowerName}}Repository->all();
+        $payload = new {{name}}Collection(${{pluralName}});
+
+        return $this->listResponse($payload);
+    }
+
+    public function create()
+    {
+        return $this->createResponse();
+    }
+
+    public function edit($id)
+    {
+        ${{lowerName}} = $this->{{lowerName}}Repository->findOne($id);
+        $payload = new {{name}}Resource(${{lowerName}});
+
+        return $this->editResponse($payload);
+    }
+
+    public function store({{name}}Request $request)
+    {
+        ${{lowerName}} = $this->{{lowerName}}Repository->store($request);
+        $payload = new {{name}}Resource(${{lowerName}});
+
+        return $this->createdResponse($payload);
+    }
+
+    public function show($uuid)
+    {
+        ${{lowerName}} = $this->{{lowerName}}Repository->findByUuid($uuid);
+        $payload = new {{name}}Resource(${{lowerName}});
+
+        return $this->showResponse($payload);
+    }
+
+    public function update({{name}}Request $request, $uuid)
+    {
+        ${{lowerName}} = $this->{{lowerName}}Repository->update($request, $uuid);
+        $payload = new {{name}}Resource(${{lowerName}});
+
+        return $this->updatedResponse($payload);
+    }
+
+    public function destroy($uuid)
+    {
+        $this->{{lowerName}}Repository->destroy($uuid);
+
+        $this->setMessage(__('{{name}} Delete Success...'));
+        return $this->deletedResponse();
+    }
+}

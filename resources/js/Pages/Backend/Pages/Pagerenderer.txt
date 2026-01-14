@@ -1,0 +1,223 @@
+<template>
+    <div class="page-renderer">
+        <!-- Loading State -->
+        <div v-if="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Loading page...</p>
+        </div>
+
+        <!-- Error State -->
+        <div v-else-if="error" class="error">
+            <h2>Error Loading Page</h2>
+            <p>{{ error }}</p>
+        </div>
+
+        <!-- Page Content -->
+        <div v-else-if="page" class="page-content">
+            <!-- Page Header -->
+            <div class="page-header">
+                <h1>{{ page.title }}</h1>
+                <p v-if="page.description" class="page-description">
+                    {{ page.description }}
+                </p>
+            </div>
+
+            <!-- Page Sections -->
+            <div class="page-sections">
+                <component v-for="section in page.sections" :key="section.id"
+                    :is="getSectionComponent(section.section_type)" :section="section" />
+            </div>
+        </div>
+    </div>
+</template>
+
+<script>
+import axios from 'axios';
+import HeroSection from './sections/HeroSection.vue';
+import FeaturesSection from './sections/FeaturesSection.vue';
+import TextSection from './sections/TextSection.vue';
+import CTASection from './sections/CTASection.vue';
+import GallerySection from './sections/GallerySection.vue';
+import TeamSection from './sections/TeamSection.vue';
+
+export default {
+    name: 'PageRenderer',
+    components: {
+        HeroSection,
+        FeaturesSection,
+        TextSection,
+        CTASection,
+        GallerySection,
+        TeamSection,
+    },
+    props: {
+        pageSlug: {
+            type: String,
+            default: null,
+        },
+        pageId: {
+            type: Number,
+            default: null,
+        },
+        isHomepage: {
+            type: Boolean,
+            default: false,
+        },
+    },
+    data() {
+        return {
+            page: null,
+            loading: true,
+            error: null,
+        };
+    },
+    mounted() {
+        this.fetchPage();
+    },
+    watch: {
+        pageSlug() {
+            this.fetchPage();
+        },
+        pageId() {
+            this.fetchPage();
+        },
+    },
+    methods: {
+        async fetchPage() {
+            this.loading = true;
+            this.error = null;
+
+            try {
+                let url;
+
+                if (this.isHomepage) {
+                    url = '/api/v1/homepage';
+                } else if (this.pageSlug) {
+                    url = `/api/v1/pages/slug/${this.pageSlug}`;
+                } else if (this.pageId) {
+                    url = `/api/v1/pages/${this.pageId}`;
+                } else {
+                    throw new Error('No page identifier provided');
+                }
+
+                const response = await axios.get(url);
+
+                if (response.data.success) {
+                    this.page = response.data.data;
+
+                    // Update document title and meta tags
+                    this.updateMetaTags();
+                } else {
+                    this.error = 'Page not found';
+                }
+            } catch (err) {
+                console.error('Error fetching page:', err);
+                this.error = err.response?.data?.message || 'Failed to load page';
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        getSectionComponent(sectionType) {
+            const componentMap = {
+                hero: 'HeroSection',
+                features: 'FeaturesSection',
+                text: 'TextSection',
+                cta: 'CTASection',
+                gallery: 'GallerySection',
+                team: 'TeamSection',
+            };
+
+            return componentMap[sectionType] || 'TextSection';
+        },
+
+        updateMetaTags() {
+            if (!this.page) return;
+
+            // Update page title
+            document.title = this.page.meta_title || this.page.title;
+
+            // Update meta description
+            let metaDescription = document.querySelector('meta[name="description"]');
+            if (!metaDescription) {
+                metaDescription = document.createElement('meta');
+                metaDescription.name = 'description';
+                document.head.appendChild(metaDescription);
+            }
+            metaDescription.content = this.page.meta_description || this.page.description || '';
+
+            // Update meta keywords
+            if (this.page.meta_keywords && this.page.meta_keywords.length) {
+                let metaKeywords = document.querySelector('meta[name="keywords"]');
+                if (!metaKeywords) {
+                    metaKeywords = document.createElement('meta');
+                    metaKeywords.name = 'keywords';
+                    document.head.appendChild(metaKeywords);
+                }
+                metaKeywords.content = this.page.meta_keywords.join(', ');
+            }
+        },
+    },
+};
+</script>
+
+<style scoped>
+.page-renderer {
+    min-height: 100vh;
+}
+
+.loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+}
+
+.spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #3498db;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.error {
+    padding: 40px;
+    text-align: center;
+    color: #e74c3c;
+}
+
+.page-header {
+    padding: 40px 20px;
+    text-align: center;
+    background: #f8f9fa;
+}
+
+.page-header h1 {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+}
+
+.page-description {
+    font-size: 1.2rem;
+    color: #6c757d;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.page-sections {
+    /* Sections will be styled by their own components */
+}
+</style>

@@ -1,0 +1,11 @@
+<?php
+
+namespace {{ namespace }};
+
+use Illuminate\Http\Request;
+use App\Base\BaseResourceCollection as ResourceCollection;
+
+class {{ class }} extends ResourceCollection
+{
+    protected string $wrapKey = 'data';
+}

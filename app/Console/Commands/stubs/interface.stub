@@ -1,0 +1,6 @@
+<?php
+
+namespace {{interfaceNamespace}};
+use App\Base\BaseRepositoryInterface;
+
+interface {{interfaceName}} extends BaseRepositoryInterface{}

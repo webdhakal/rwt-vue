@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stripe Payment Test - Laravel Backend</title>
+  <script src="https://js.stripe.com/v3/"></script>
+  
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    
+    .container {
+      background: white;
+      padding: 40px;
+      border-radius: 10px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 10px;
+    }
+    
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #333;
+      font-size: 14px;
+    }
+    
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    
+    input:focus, select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    #card-element {
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: white;
+    }
+    
+    .button {
+      width: 100%;
+      padding: 14px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-top: 20px;
+    }
+    
+    .button:hover:not(:disabled) {
+      background: #5568d3;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+    
+    .button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 6px;
+      word-wrap: break-word;
+      font-size: 13px;
+      display: none;
+    }
+    
+    .result.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+      display: block;
+    }
+    
+    .result.error {
+      background: #f8d7da;
+      color: #721c24;
+      border: 1px solid #f5c6cb;
+      display: block;
+    }
+    
+    .result.info {
+      background: #d1ecf1;
+      color: #0c5460;
+      border: 1px solid #bee5eb;
+      display: block;
+    }
+    
+    .loading {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.6s linear infinite;
+      margin-right: 8px;
+    }
+    
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    
+    .test-cards {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    
+    .test-cards h4 {
+      margin-bottom: 10px;
+      color: #333;
+    }
+    
+    .test-cards code {
+      background: #fff;
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: #e83e8c;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Stripe Payment Test</h1>
+    <p class="subtitle">Test payment integration with your Laravel backend</p>
+
+    <form id="payment-form">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input 
+          type="email" 
+          id="email" 
+          value="test@example.com" 
+          required
+          placeholder="customer@example.com"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="amount">Amount ($)</label>
+        <input 
+          type="number" 
+          id="amount" 
+          value="117.98" 
+          step="0.01" 
+          min="0.50" 
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="card-element">Card Details</label>
+        <div id="card-element"></div>
+        <div id="card-errors" class="result error" style="margin-top: 10px;"></div>
+      </div>
+
+      <button type="submit" class="button" id="submit-btn">
+        Generate Payment Method ID
+      </button>
+    </form>
+
+    <div id="result" class="result"></div>
+
+    <div class="test-cards">
+      <h4>Test Cards:</h4>
+      <p><strong>Success:</strong> <code>4242 4242 4242 4242</code></p>
+      <p><strong>3D Secure:</strong> <code>4000 0025 0000 3155</code></p>
+      <p><strong>Decline:</strong> <code>4000 0000 0000 9995</code></p>
+      <p><em>Expiry: Any future date | CVV: Any 3 digits</em></p>
+    </div>
+  </div>
+
+  <script>
+    // ✅ REPLACE WITH YOUR STRIPE PUBLIC KEY
+    const STRIPE_PUBLIC_KEY = 'pk_test_51NEtxIEiSKQXoTgTzyuG5ivtZs2HEhi3xaHYkffxAp8bibHSBMTqfd3L87u3INE6doUKq8GcDciH35bfz401lF1o00OY6TNw8q'; // Get from .env STRIPE_PUBLIC_KEY
+    const API_BASE_URL = 'http://localhost:8000/api'; // Your Laravel API
+
+    // Initialize Stripe
+    const stripe = Stripe(STRIPE_PUBLIC_KEY);
+    const elements = stripe.elements();
+    const cardElement = elements.create('card', {
+      style: {
+        base: {
+          fontSize: '16px',
+          color: '#32325d',
+          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+          '::placeholder': {
+            color: '#aab7c4',
+          },
+        },
+        invalid: {
+          color: '#fa755a',
+          iconColor: '#fa755a',
+        },
+      },
+    });
+
+    cardElement.mount('#card-element');
+
+    // Handle card errors
+    cardElement.on('change', (event) => {
+      const displayError = document.getElementById('card-errors');
+      if (event.error) {
+        displayError.textContent = event.error.message;
+        displayError.style.display = 'block';
+      } else {
+        displayError.textContent = '';
+        displayError.style.display = 'none';
+      }
+    });
+
+    // Handle form submission
+    const form = document.getElementById('payment-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const resultDiv = document.getElementById('result');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="loading"></span>Processing...';
+      resultDiv.className = 'result';
+      resultDiv.style.display = 'none';
+
+      try {
+        // Step 1: Create Payment Method
+        const { error, paymentMethod } = await stripe.createPaymentMethod({
+          type: 'card',
+          card: cardElement,
+          billing_details: {
+            email: document.getElementById('email').value,
+          },
+        });
+
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        // Step 2: Display Payment Method ID
+        resultDiv.className = 'result success';
+        resultDiv.innerHTML = `
+          <strong>✅ Payment Method Created Successfully!</strong><br><br>
+          <strong>Payment Method ID:</strong><br>
+          <code style="background: #155724; color: #d4edda; padding: 8px; display: block; margin: 10px 0; border-radius: 4px; font-size: 12px;">
+            ${paymentMethod.id}
+          </code>
+          <br>
+          <strong>Card Brand:</strong> ${paymentMethod.card.brand.toUpperCase()}<br>
+          <strong>Last 4 Digits:</strong> •••• ${paymentMethod.card.last4}<br>
+          <strong>Email:</strong> ${paymentMethod.billing_details.email}<br>
+          <br>
+          <em style="font-size: 11px;">
+            💡 This payment_method_id should be sent to your Laravel backend at:<br>
+            POST ${API_BASE_URL}/orders<br>
+            with field: "payment_method_id": "${paymentMethod.id}"
+          </em>
+        `;
+
+        console.log('Payment Method Created:', paymentMethod);
+
+        // Optional: Test sending to Laravel backend
+        // Uncomment below to actually send to your API
+        /*
+        const response = await fetch(`${API_BASE_URL}/orders`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            // 'Authorization': 'Bearer YOUR_TOKEN', // Add if using auth
+          },
+          body: JSON.stringify({
+            email: document.getElementById('email').value,
+            first_name: 'Test',
+            last_name: 'User',
+            address: '123 Test St',
+            city: 'New York',
+            state: 'NY',
+            postal_code: '10001',
+            country: 'US',
+            grand_total: parseFloat(document.getElementById('amount').value),
+            payment_gateway: 'stripe',
+            payment_method_id: paymentMethod.id,
+            relation: {
+              orderItems: [
+                {
+                  variant: 'test-variant-uuid',
+                  quantity: 1,
+                  unit_amount: parseFloat(document.getElementById('amount').value),
+                  total_amount: parseFloat(document.getElementById('amount').value),
+                }
+              ]
+            }
+          }),
+        });
+
+        const orderResult = await response.json();
+        console.log('Order created:', orderResult);
+        */
+
+      } catch (err) {
+        resultDiv.className = 'result error';
+        resultDiv.innerHTML = `
+          <strong>❌ Error:</strong><br>
+          ${err.message}
+        `;
+        console.error('Error:', err);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Generate Payment Method ID';
+      }
+    });
+  </script>
+</body>
+</html>

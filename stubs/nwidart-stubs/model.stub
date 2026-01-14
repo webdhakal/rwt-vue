@@ -1,0 +1,15 @@
+<?php
+
+namespace $NAMESPACE$;
+
+use App\Base\BaseModel as Model;
+
+class $CLASS$ extends Model
+{
+    protected $fillable = $FILLABLE$;
+    
+    protected static $hasRelations = [];
+    protected static array $filterableColumns = [];
+    protected static array $columnMappings    = [];
+    protected static array $searchableColumns = [];
+}

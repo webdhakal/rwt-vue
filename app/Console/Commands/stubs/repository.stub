@@ -1,0 +1,15 @@
+<?php
+
+namespace {{repositoryNamespace}};
+
+use {{interfaceNamespace}}\{{interfaceName}};
+use {{modelNamespace}}\{{name}};
+use App\Base\BaseRepository;
+
+class {{repositoryName}} extends BaseRepository implements {{interfaceName}}
+{
+    public function __construct({{name}} $model)
+    {
+        parent::__construct($model);
+    }
+}

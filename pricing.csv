@@ -1,0 +1,5 @@
+name,sku,status,is_featured,is_published,summary,short_description,description,has_variant,variation_id,variation_name,color_id,size_id,attributes,price,cost_price,cost_per_item,base_price,previous_price,unit_weight,stock
+Classic T-Shirt,TSHIRT-001,1,1,1,A classic cotton t-shirt,Comfortable everyday wear,100% cotton classic fit t-shirt...,1,2,Blue Small,1,2,"{""material"": ""cotton"", ""fit"": ""regular""}",25.99,15,12.5,25.99,29.99,0.2,150
+Classic T-Shirt,TSHIRT-001,1,1,1,A classic cotton t-shirt,Comfortable everyday wear,100% cotton classic fit t-shirt...,1,3,Blue Medium,1,3,"{""material"": ""cotton"", ""fit"": ""regular""}",25.99,15,13,25.99,29.99,0.2,200
+Classic T-Shirt,TSHIRT-001,1,1,1,A classic cotton t-shirt,Comfortable everyday wear,100% cotton classic fit t-shirt...,1,5,Red Small,2,2,"{""material"": ""cotton"", ""fit"": ""regular""}",25.99,15,12.75,25.99,29.99,0.2,120
+Classic T-Shirt,TSHIRT-001,1,1,1,A classic cotton t-shirt,Comfortable everyday wear,100% cotton classic fit t-shirt...,1,9,Red Small,2,2,"{""material"": ""cotton"", ""fit"": ""regular""}",25.99,15,12.75,25.99,29.99,0.2,120

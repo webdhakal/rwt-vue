@@ -1,0 +1,195 @@
+<template>
+    <section class="hero-section" :style="heroStyles" :class="[
+        `align-${section.settings?.alignment || 'center'}`,
+        { 'full-height': section.settings?.height === 'full' }
+    ]">
+        <div v-if="hasBackgroundImage" class="hero-overlay" :style="overlayStyles"></div>
+
+        <div class="hero-content">
+            <h1 v-if="section.title" class="hero-title">{{ section.title }}</h1>
+            <p v-if="section.subtitle" class="hero-subtitle">{{ section.subtitle }}</p>
+            <div v-if="section.content" class="hero-text" v-html="section.content"></div>
+
+            <div v-if="hasButtons" class="hero-buttons">
+                <a v-if="section.data?.button_text" :href="section.data?.button_link || '#'" class="btn btn-primary">
+                    {{ section.data.button_text }}
+                </a>
+
+                <a v-if="section.data?.secondary_button_text" :href="section.data?.secondary_button_link || '#'"
+                    class="btn btn-secondary">
+                    {{ section.data.secondary_button_text }}
+                </a>
+            </div>
+        </div>
+    </section>
+</template>
+
+<script>
+export default {
+    name: 'HeroSection',
+    props: {
+        section: {
+            type: Object,
+            required: true,
+        },
+    },
+    computed: {
+        hasBackgroundImage() {
+            return this.section.data?.background_image || this.section.data?.background_video;
+        },
+
+        heroStyles() {
+            const styles = {};
+
+            if (this.section.data?.background_image) {
+                styles.backgroundImage = `url(${this.section.data.background_image})`;
+                styles.backgroundSize = 'cover';
+                styles.backgroundPosition = 'center';
+            }
+
+            if (this.section.settings?.background_color) {
+                styles.backgroundColor = this.section.settings.background_color;
+            }
+
+            if (this.section.settings?.text_color) {
+                styles.color = this.section.settings.text_color;
+            }
+
+            return styles;
+        },
+
+        overlayStyles() {
+            const opacity = this.section.settings?.overlay_opacity || 0.5;
+            return {
+                backgroundColor: `rgba(0, 0, 0, ${opacity})`,
+            };
+        },
+
+        hasButtons() {
+            return this.section.data?.button_text || this.section.data?.secondary_button_text;
+        },
+    },
+};
+</script>
+
+<style scoped>
+.hero-section {
+    position: relative;
+    padding: 80px 20px;
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hero-section.full-height {
+    min-height: 100vh;
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 1200px;
+    width: 100%;
+}
+
+.align-left .hero-content {
+    text-align: left;
+}
+
+.align-center .hero-content {
+    text-align: center;
+}
+
+.align-right .hero-content {
+    text-align: right;
+}
+
+.hero-title {
+    font-size: 3.5rem;
+    font-weight: bold;
+    margin-bottom: 1rem;
+    line-height: 1.2;
+}
+
+.hero-subtitle {
+    font-size: 1.5rem;
+    margin-bottom: 1.5rem;
+    opacity: 0.9;
+}
+
+.hero-text {
+    font-size: 1.1rem;
+    margin-bottom: 2rem;
+    line-height: 1.6;
+}
+
+.hero-buttons {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.align-center .hero-buttons {
+    justify-content: center;
+}
+
+.align-right .hero-buttons {
+    justify-content: flex-end;
+}
+
+.btn {
+    display: inline-block;
+    padding: 12px 30px;
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 5px;
+    transition: all 0.3s ease;
+}
+
+.btn-primary {
+    background-color: #007bff;
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: #0056b3;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 123, 255, 0.3);
+}
+
+.btn-secondary {
+    background-color: transparent;
+    color: white;
+    border: 2px solid white;
+}
+
+.btn-secondary:hover {
+    background-color: white;
+    color: #333;
+}
+
+@media (max-width: 768px) {
+    .hero-title {
+        font-size: 2rem;
+    }
+
+    .hero-subtitle {
+        font-size: 1.2rem;
+    }
+
+    .hero-section {
+        padding: 60px 20px;
+    }
+}
+</style>
