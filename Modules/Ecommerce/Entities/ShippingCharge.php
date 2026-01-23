@@ -9,9 +9,10 @@ use Modules\General\Entities\State;
 class ShippingCharge extends Model
 {
     protected $fillable = [
-        'shipping_class_id',
+        // 'shipping_class_id',
         'state_id',
-        'city_id',
+        // 'city_id',
+        'postal_code',
         'charge',
         'tax_charge'
     ];
@@ -27,21 +28,22 @@ class ShippingCharge extends Model
         'city'
     ];
 
-    protected static array $filterableColumns = [
-        'city',
-        'state'
-    ];
+    // protected static array $filterableColumns = [
+    //     'city',
+    //     'state',
+    //     'postal_code'
+    // ];
 
-    protected static array $columnMappings    = [
-        'city' => [
-            'city.id'
-        ],
-        'state' => [
-            'state.id'
-        ]
-    ];
+    // protected static array $columnMappings    = [
+    //     'city' => [
+    //         'city.id'
+    //     ],
+    //     'state' => [
+    //         'state.id'
+    //     ]
+    // ];
 
-    protected $with = ['state'];
+    // protected $with = ['state'];
 
     protected static array $searchableColumns = [];
 
@@ -58,5 +60,22 @@ class ShippingCharge extends Model
     public function city()
     {
         return $this->belongsTo(City::class);
+    }
+
+    public function scopeWherePostalCode($query, int $postalCode)
+    {
+        return $query->where(function ($q) use ($postalCode) {
+            $q->whereRaw("
+            CASE
+                WHEN postal_code LIKE '%-%'
+                    THEN
+                        CAST(SUBSTRING_INDEX(postal_code, '-', 1) AS UNSIGNED) <= ?
+                        AND
+                        CAST(SUBSTRING_INDEX(postal_code, '-', -1) AS UNSIGNED) >= ?
+                ELSE
+                    CAST(postal_code AS UNSIGNED) = ?
+            END
+        ", [$postalCode, $postalCode, $postalCode]);
+        });
     }
 }

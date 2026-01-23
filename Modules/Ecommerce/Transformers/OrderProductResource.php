@@ -17,13 +17,13 @@ class OrderProductResource extends JsonResource
     {
         return [
             'id'      => $this->uuid,
-            'name'    => Str::join([$this->name, $this->variant?->name], ' - '),
+            'name'    => $this->name,
             'sku'     => $this->sku,
+            'slug'    => $this->slug,
             'code'    => $this->code,
             "variant" => [
                 'id'         => $this->variant?->uuid,
-                'attributes' => $this->variant?->attributes,
-                'stock'      => $this->variant?->stock,
+                'name'       => $this->variant?->name,
                 'price'      => $this->variant?->price,
                 'base_price' => $this->variant?->base_price,
             ]

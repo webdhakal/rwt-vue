@@ -18,6 +18,7 @@ return new class extends Migration
             $table->uuid('uuid')->unique()->index();
             $table->foreignId('shipping_class_id')->nullable()->constrained()->cascadeOnDelete();
             $table->foreignId('state_id')->nullable()->constrained('states')->cascadeOnDelete();
+            $table->string('postal_code')->nullable();
             $table->foreignId('city_id')->nullable()->constrained('cities')->cascadeOnDelete();
             $table->double('charge', 8, 2);
             $table->double('tax_charge', 8, 2)->default(0);

@@ -48,11 +48,7 @@ class ProductController extends Controller
 
     public function edit($id)
     {
-        if (isUuid($id)) {
-            $product = $this->productRepository->findByUuid($id);
-        } else {
-            $product = $this->productRepository->findBySlug($id);
-        }
+        $product = $this->productRepository->findByIdentifier($id);
 
         $allCategories      = CategoryResource::collection(Category::tree());
         $selectedCategories = $product->getRelation('categories')->pluck('uuid');
@@ -102,16 +98,7 @@ class ProductController extends Controller
 
     public function show($id)
     {
-        if (isUuid($id)) {
-            $product = $this->productRepository->findByUuid($id);
-        } else {
-            $product = $this->productRepository->findBySlug($id);
-
-            if (!$product) {
-                $product = $this->productRepository->findByCode($id);
-            }
-        }
-
+        $product = $this->productRepository->findByIdentifier($id);
         $payload = new ProductResource($product);
 
         $this->setView('Backend/Product/Details');
@@ -155,11 +142,7 @@ class ProductController extends Controller
 
     public function destroy($id)
     {
-        if (isUuid($id)) {
-            $product = $this->productRepository->findByUuid($id);
-        } else {
-            $product = $this->productRepository->findBySlug($id);
-        }
+        $product = $this->productRepository->findByIdentifier($id);
 
         $product->delete();
 

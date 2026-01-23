@@ -13,8 +13,10 @@ class PageRepository extends BaseRepository implements PageRepositoryInterface
         parent::__construct($model);
     }
 
-    public function findByTemplate($template = 'default')
+    public function findByTemplate($id = 'default')
     {
-        return $this->model->where('template', $template)->get();
+        return $this->model->where('template', $id)
+            ->orWhere('slug', $id)
+            ->get();
     }
 }

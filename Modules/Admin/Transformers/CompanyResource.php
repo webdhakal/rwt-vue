@@ -27,8 +27,8 @@ class CompanyResource extends JsonResource
             'has_wallet'       => $this->has_active_wallet,
             'is_default'       => $this->when($this->is_default, $this->is_default),
             'wallet'           => WalletResource::make($this->wallet($this->walletName())),
-            'sites'            => CompanyResource::collection($this->whenLoaded('sites')),
-            'staffs'           => StaffResource::collection($this->staffs),
+            'sites'            => SiteResource::collection($this->whenLoaded('sites')),
+            'staffs'           => StaffResource::collection($this->whenLoaded('staffs')),
         ];
     }
 }

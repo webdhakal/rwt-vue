@@ -17,25 +17,6 @@ class UpdateInventoryListener
         $quantity       = $event->quantity ?? $productVariant->stock;
 
         $this->updateInventory($productVariant, $branchId ?? null, $quantity, $action);
-
-        // $branchId = request()->auth_user->branch_id ?? request('branch_id', null);
-        // if ($branchId) {
-        //     $this->updateInventory($product->id, $branchId, $quantity, $action);
-        // } else {
-        //     //updated branch ids get
-        //     $updatedBranch = $action === 'Add Product' ? $product->branchProducts : request('updatedBranchIds', null);
-        //     $updatedBranchIds = [];
-        //     if ($updatedBranch) {
-        //         $updatedBranchIds = $updatedBranch->pluck('branch_id')->toArray() ?? [];
-        //     }
-        //     foreach ($branchData as $branch) {
-        //         $branchId = $branch->branch_id;
-        //         $branchStock = $branch->stock;
-        //         if (in_array($branchId, $updatedBranchIds)) {
-        //             $this->updateInventory($product->id, $branchId, $branchStock, $action);
-        //         }
-        //     }
-        // }
     }
 
     private function updateInventory($productVariant, $branchId, $quantity, $action)
@@ -44,16 +25,13 @@ class UpdateInventoryListener
             ->where('product_id', $productVariant->product_id)
             ->where('variant_id', $productVariant->id);
 
-        if ($branchId) {
-            $inventory->where('branch_id', $branchId);
-        }
+        if (!$inventory) return false;
 
         $inventory = $inventory->first();
 
         if (!$inventory && $action === 'Add Product') {
             $inventory = new Inventory();
             $inventory->stock_count = $quantity;
-            // $inventory->branch_id = $branchId;
             $inventory->product_id = $productVariant->product_id;
             $inventory->variant_id = $productVariant->id;
             $inventory->save();

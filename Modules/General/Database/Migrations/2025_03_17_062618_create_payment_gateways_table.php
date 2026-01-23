@@ -16,7 +16,7 @@ return new class extends Migration
             $table->uuid('uuid')->unique();
             $table->string('name');
             $table->tinyInteger('status')->default(1);
-            $table->json('settings')->nullable();
+            $table->longText('settings')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

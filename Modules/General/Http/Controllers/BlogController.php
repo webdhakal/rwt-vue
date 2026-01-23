@@ -30,11 +30,7 @@ class BlogController extends Controller
 
     public function edit($id)
     {
-        if (isUuid($id)) {
-            $blog = $this->blogRepository->findByUuid($id);
-        } else {
-            $blog = $this->blogRepository->findBySlug($id);
-        }
+        $blog = $this->blogRepository->findByIdentifier($id);
 
         $payload = new BlogResource($blog);
 
@@ -70,7 +66,7 @@ class BlogController extends Controller
 
     public function show($uuid)
     {
-        $blog = $this->blogRepository->findByUuid($uuid);
+        $blog = $this->blogRepository->findByIdentifier($uuid);
         $payload = new BlogResource($blog);
 
         return $this->showResponse($payload);

@@ -100,6 +100,13 @@ class BaseRepository implements BaseRepositoryInterface
             // }
         }
 
+        if ($this->model instanceof \Modules\Ecommerce\Entities\ShippingCharge) {
+            if (request()->query('postal_code')) {
+                // dd(gettype(request()->query('postal_code')));
+                $data->wherePostalCode(request()->query('postal_code'));
+            }
+        }
+
         // advance search & filters
         if (
             $this->model instanceof \Modules\Ecommerce\Entities\Product &&
@@ -111,7 +118,18 @@ class BaseRepository implements BaseRepositoryInterface
         }
 
         if (method_exists($this->model, 'scopeFilter')) {
-            $data->filter(request()->input('filters', []));
+            $filters = request()->input('filters', []);
+            $filters = is_array($filters) ? $filters : [];
+
+            $filterableColumns = $this->model->filterableColumns ?? [];
+            $filterableColumns = is_array($filterableColumns) ? $filterableColumns : [];
+            $filterKeys = collect($filters)
+                ->flatMap(fn($filter) => is_array($filter) ? array_keys($filter) : [])
+                ->toArray();
+
+            if (!empty(array_intersect($filterKeys, $filterableColumns))) {
+                $data->filter(request()->input('filters', []));
+            }
         }
 
         return $data->orderBy($sortColumn, $sortOrder)->paginate(request()->query('limit', 10));

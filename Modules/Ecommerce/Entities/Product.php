@@ -82,9 +82,9 @@ class Product extends Model
         ]
     ];
 
-    protected static array $searchableColumns = ['name', 'code'];
+    protected static array $searchableColumns = ['name', 'code', 'sku'];
 
-    protected $with = ['variants', 'reviews.user'];
+    protected $with = ['variants', 'reviews.user', 'categories'];
 
     protected $appends = ['in_wishlist'];
 

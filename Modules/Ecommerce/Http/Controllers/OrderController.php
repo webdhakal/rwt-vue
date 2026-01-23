@@ -29,7 +29,6 @@ class OrderController extends Controller
         $orders = $this->orderRepository->all(['orderable', 'user']);
 
         $payload = new OrderCollection($orders);
-
         $orderStatusOptions = makeEnumOptions(OrderStatusEnum::class);
         $deliveryMethodEnums = makeEnumOptions(\Modules\Ecommerce\Enums\DeliveryMethodEnum::class);
         $deliveryMans = User::role('delivery_man')->get(['uuid', 'name']);
@@ -138,7 +137,13 @@ class OrderController extends Controller
     public function show($uuid)
     {
         $order = $this->orderRepository->findByUuid($uuid);
+        if (! $order) {
+            return $this->notFoundResponse(__('Order not found'));
+        }
+
         $payload = new OrderResource($order);
+
+        $this->setView('Backend/Order/Show');
 
         return $this->showResponse($payload);
     }
@@ -308,6 +313,7 @@ class OrderController extends Controller
                 'custom_fields' => [
                     ...($order->custom_fields ?? []),
                     'delivery_through' => $request->input('delivery_method', ''),
+                    'recipient_name' => $request->input('recipient_name', ''),
                     'remarks' => $request->input('remarks', ''),
                     'delivered_at' => now()->toDateTimeString(),
                     'delivered_by' => $request->auth->id,

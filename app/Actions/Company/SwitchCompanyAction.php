@@ -29,7 +29,5 @@ class SwitchCompanyAction
             $company->id,
             ['is_active' => true]
         );
-
-        return $company;
     }
 }

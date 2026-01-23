@@ -11,7 +11,7 @@ class CartResource extends JsonResource
     {
         return [
             'id'          => $this->uuid,
-            'cart_count'  => $this->items()->count(),
+            'cart_count'  => (int) $this->cart_count,
             'grand_total' => $this->total,
             'items'       => CartItemResource::collection($this->whenLoaded('items')),
         ];

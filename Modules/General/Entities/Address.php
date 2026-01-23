@@ -22,6 +22,7 @@ class Address extends Model
         'address_line1',
         'address_line2',
         'landmark',
+        'same_as_shipping',
         // 'city',
         // 'state',
         // 'country',
@@ -35,7 +36,8 @@ class Address extends Model
     ];
 
     protected $casts = [
-        'is_primary'    => 'boolean',
+        'is_primary'       => 'boolean',
+        'same_as_shipping' => 'boolean'
     ];
 
     protected $with = ['country', 'city', 'state'];
@@ -83,6 +85,24 @@ class Address extends Model
             trim(join(' ', [$this->state?->name, $this->postal_code])),
             $this->country?->name
         ], fn($v) => filled($v)));
+    }
+
+    public function scopeShippingAddress($query)
+    {
+        return $query
+            ->where('is_primary', false)
+            ->whereJsonContains('custom_fields', ['is_shipping' => true, 'default' => true]);
+    }
+
+    // public function scopeBillingAddress($query)
+    // {
+    //     return $query
+    //         ->where('is_primary', false)
+    //         ->whereJsonContains('custom_fields', ['is_billing' => true, 'default' => true]);
+    // }
+    public function scopeBillingAddress($query)
+    {
+        return $query->where('same_as_shipping', true);
     }
 
     public function getFullAddressAttribute()

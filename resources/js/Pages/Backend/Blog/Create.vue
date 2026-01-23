@@ -17,6 +17,7 @@ const form = useForm({
   slug: "",
   sub_title: "",
   description: "",
+  content: "",
   status: true,
   files: [],
 

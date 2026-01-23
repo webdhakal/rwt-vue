@@ -203,7 +203,7 @@ function statusClass(status) {
                         <th>Name</th>
                         <th>Contact</th>
                         <th>Role / Type</th>
-                        <th>Status</th>
+                        <!-- <th>Status</th> -->
                         <th>
                             <span @click="sort('created_at')" class="cursor-pointer">Created at &duarr;</span>
                         </th>
@@ -250,10 +250,10 @@ function statusClass(status) {
                             </div>
                         </td>
 
-                        <td>
+                        <!-- <td>
                             <span class="rounded-full text-xs p-2" :class="statusClass(user.status)">{{ user.status
                             }}</span>
-                        </td>
+                        </td> -->
 
                         <td class="whitespace-nowrap py-2">{{ user.created_at }}</td>
 

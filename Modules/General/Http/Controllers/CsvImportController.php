@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Modules\Ecommerce\Entities\Product;
 use Modules\General\Jobs\ProcessCsvJob;
+use Modules\General\Services\CsvImportService;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -24,9 +25,27 @@ class CsvImportController extends Controller
         $media = $request->auth->addMedia($request->file('csv_file'))
             ->toMediaCollection('csv_files', 'media');
 
-        ProcessCsvJob::dispatch($media, $request->user_id);
+        // Process CSV synchronously and return validation errors if any
+        $service = new CsvImportService();
+        $result = $service->processCsvImport($media, $request->user_id);
 
-        return $this->successResponse($media);
+        // If there are validation errors, return them with appropriate status
+        if (!$result['success']) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'] ?? 'Import failed',
+            ], 422);
+        }
+
+        if ($result['has_errors']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'CSV contains validation errors',
+                'data' => $result,
+            ], 422);
+        }
+
+        return $this->successResponse($result);
     }
 
     public function history()

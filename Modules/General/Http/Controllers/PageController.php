@@ -73,10 +73,8 @@ class PageController extends Controller
 
     public function show($id)
     {
-        $page = isUuid($id) ? $this->pageRepository->findByUuid($id) : $this->pageRepository->findByTemplate($id);
-        $payload = $page
-            ? PageResource::collection($page)
-            : new PageResource($page);
+        $page = isUuid($id) ? $this->pageRepository->findByUuid($id) : $this->pageRepository->findBySlug($id);
+        $payload = PageResource::make($page);
 
         return $this->showResponse($payload);
     }

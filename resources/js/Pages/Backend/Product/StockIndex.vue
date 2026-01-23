@@ -11,13 +11,16 @@ import AuthenticatedLayout from "@/Pages/Layouts/AuthenticatedLayout.vue";
 import { usePagePayload } from "@/Composables/utils";
 import { pickBy, throttle } from "lodash";
 
-const { data: inventoryProducts, pagination, compact } = usePagePayload();
+const { data: inventoryProductsData, pagination, compact } = usePagePayload();
 const filters = ref({
   search: compact?.filters?.search ?? "",
   status: compact?.filters?.status ?? "",
   category: compact?.filters?.category ?? "",
 });
 
+const inventoryProducts = inventoryProductsData.value
+
+// console.log(inventoryProducts);
 const Open = ref(false);
 let modal_inventory = [];
 
@@ -29,18 +32,20 @@ function openModal(product) {
   Open.value = true;
   modal_inventory.name = product.name;
 
-  form.acquired_stocks = product.inventories.map((inventory) => {
-    return {
-      product_id: product.id,
-      variant_id: inventory.variant.id,
-      name: inventory.variant.name,
-      stock: inventory.variant.stock,
-      is_backorder: inventory.variant.is_backorder,
-      status: inventory.variant.status == 1,
-      stockType: "purchase",
-      new_stock: 0,
-    };
-  });
+  form.acquired_stocks = product.inventories
+    .filter((inventory) => inventory.variant !== null)
+    .map((inventory) => {
+      return {
+        product_id: product.id,
+        variant_id: inventory.variant.id,
+        name: inventory.variant.name,
+        stock: inventory.variant.stock,
+        is_backorder: inventory.variant.is_backorder,
+        status: inventory.variant.status == 1,
+        stockType: "purchase",
+        new_stock: 0,
+      };
+    });
 }
 
 function reset() {
@@ -104,6 +109,7 @@ watch(
 
 <template>
   <AuthenticatedLayout>
+
     <Head title="Stock Levels Adjustment" />
     <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-4 mb-4">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -121,16 +127,8 @@ watch(
         <div class="flex flex-wrap items-center gap-3">
           <!-- Search -->
           <div class="relative flex-1">
-            <PhMagnifyingGlass
-              class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500"
-            />
-            <Input
-              id="search"
-              type="text"
-              v-model="filters.search"
-              placeholder="Search ..."
-              class="pl-10 !mt-0"
-            />
+            <PhMagnifyingGlass class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
+            <Input id="search" type="text" v-model="filters.search" placeholder="Search ..." class="pl-10 !mt-0" />
           </div>
         </div>
       </div>
@@ -138,12 +136,8 @@ watch(
 
     <div v-if="Open" :class="classes">
       <div class="flex items-start justify-center min-h-screen px-4">
-        <div
-          class="bg-white relative shadow-3xl border-0 p-0 rounded-lg overflow-hidden w-full max-w-4xl my-8"
-        >
-          <div
-            class="flex bg-white border-b border-black/10 items-center justify-between px-5 py-3"
-          >
+        <div class="bg-white relative shadow-3xl border-0 p-0 rounded-lg overflow-hidden w-full max-w-4xl my-8">
+          <div class="flex bg-white border-b border-black/10 items-center justify-between px-5 py-3">
             <h5 class="font-semibold text-lg">
               Stock Update: #{{ modal_inventory.name }}
             </h5>
@@ -173,22 +167,14 @@ watch(
                         {{ variant.name }}
                       </td>
                       <td>
-                        <input
-                          type="checkbox"
-                          v-model="variant.status"
-                          class="form-checkbox h-5 w-5 primary-text border border-gray-300 rounded"
-                        />
+                        <input type="checkbox" v-model="variant.status"
+                          class="form-checkbox h-5 w-5 primary-text border border-gray-300 rounded" />
                       </td>
                       <td>
                         {{ variant.stock }}
                       </td>
                       <td>
-                        <Select
-                          id="stock_type"
-                          v-model="variant.stockType"
-                          type="text"
-                          class="min-w-[115px]"
-                        >
+                        <Select id="stock_type" v-model="variant.stockType" type="text" class="min-w-[115px]">
                           <option value="purchase">Purchase</option>
                           <option value="external_sale">External Sale</option>
                           <option value="damage">Damage</option>
@@ -196,12 +182,7 @@ watch(
                         </Select>
                       </td>
                       <td>
-                        <Input
-                          v-model="variant.new_stock"
-                          min="0"
-                          type="number"
-                          class="min-w-[50px] max-w-[100px]"
-                        />
+                        <Input v-model="variant.new_stock" min="0" type="number" class="min-w-[50px] max-w-[100px]" />
                       </td>
                       <td>
                         {{
@@ -212,11 +193,8 @@ watch(
                       </td>
 
                       <td>
-                        <input
-                          type="checkbox"
-                          v-model="variant.is_backorder"
-                          class="form-checkbox h-5 w-5 primary-text border border-gray-300 rounded"
-                        />
+                        <input type="checkbox" v-model="variant.is_backorder"
+                          class="form-checkbox h-5 w-5 primary-text border border-gray-300 rounded" />
                       </td>
                     </tr>
                     <tr class="border bg-black/10 font-bold">
@@ -227,21 +205,13 @@ watch(
                 </table>
               </div>
               <div>
-                <div
-                  v-for="error in Object.values(form.errors)"
-                  class="form-error mt-1 text-red"
-                >
+                <div v-for="error in Object.values(form.errors)" class="form-error mt-1 text-red">
                   {{ error }}
                 </div>
               </div>
 
               <div class="flex justify-end items-center mt-8 gap-4">
-                <Button
-                  type="button"
-                  @click="reset()"
-                  name="Discard"
-                  class="!bg-gray-400"
-                />
+                <Button type="button" @click="reset()" name="Discard" class="!bg-gray-400" />
                 <Button type="submit" :disabled="form.processing" name="Update" />
               </div>
             </form>
@@ -274,34 +244,20 @@ watch(
             </tr>
           </thead>
           <tbody>
-            <tr
-              v-for="product in inventoryProducts"
-              :key="product.id"
-              :class="product.stock_count < 10 ? 'bg-red-50' : ''"
-            >
+            <tr v-for="product in inventoryProducts" :key="product.id"
+              :class="product.stock_count < 10 ? 'bg-red-50' : ''">
               <td>{{ product?.sku }}</td>
 
               <td class="flex gap-2 place-items-center">
-                <img
-                  class="size-12 object-contain"
-                  v-if="product.files"
-                  :src="product.files[0].url"
-                  alt="product"
-                />
+                <img class="size-12 object-contain" v-if="product.files" :src="product.files[0].url" alt="product" />
 
-                <span
-                  v-else
-                  class="size-12 flex items-center justify-center rounded bg-gray-100 text-sm font-semibold text-gray-800"
-                >
+                <span v-else
+                  class="size-12 flex items-center justify-center rounded bg-gray-100 text-sm font-semibold text-gray-800">
                   {{ product?.initials }}
                 </span>
 
-                <Link
-                  prefetch
-                  :href="route('admin.stock-levels.show', product.id)"
-                  title="View product details"
-                  class="text-gray-800 hover:text-blue-500"
-                >
+                <Link prefetch :href="route('admin.stock-levels.show', product.id)" title="View product details"
+                  class="text-gray-800 hover:text-blue-500">
                   {{ product.name ?? "" }}
                 </Link>
               </td>
@@ -327,21 +283,13 @@ watch(
 
               <td class="p-2">
                 <div class="flex items-center justify-center space-x-2">
-                  <button
-                    @click="openModal(product)"
-                    type="button"
-                    title="Change Stock"
-                    class="btn px-2 text-black primary-bg-hover hover:text-white"
-                  >
+                  <button @click="openModal(product)" type="button" title="Change Stock"
+                    class="btn px-2 text-black primary-bg-hover hover:text-white">
                     <ph-pencil-line class="w-5 h-5" :size="32" />
                   </button>
 
-                  <Link
-                    prefetch
-                    :href="route('admin.stock-histories.index', product.id)"
-                    title="View Stock History"
-                    class="btn px-2 text-gray-700 primary-bg-hover hover:text-white"
-                  >
+                  <Link prefetch :href="route('admin.stock-histories.index', product.id)" title="View Stock History"
+                    class="btn px-2 text-gray-700 primary-bg-hover hover:text-white">
                     View History
                   </Link>
                 </div>

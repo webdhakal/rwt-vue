@@ -513,7 +513,12 @@ function printLabel() {
           </thead>
           <tbody>
             <tr v-for="(product, index) in products" :key="product.id">
-              <td class="text-xs">{{ product.sku ?? "" }}</td>
+              <td class="text-xs">
+                <CopyText :text="product.sku" v-if="product.sku">
+                  {{ product.sku }}
+                </CopyText>
+                <span v-else></span>
+              </td>
               <td>
                 <div class="flex gap-1 items-center">
                   <img class="w-10 h-10 object-contain" v-if="product.files && product.files.length > 0"

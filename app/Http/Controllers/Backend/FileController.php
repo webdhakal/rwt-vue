@@ -28,31 +28,49 @@ class FileController extends Controller
     public function uploadImage(Request $request)
     {
         try {
+            if (!$request->hasFile('upload')) {
+                return response()->json(['message' => 'No file provided.'], 422);
+            }
+
             $uploadedImage = $request->file('upload');
-            $fileName = time() . '.' . $uploadedImage->extension();
-            $uploadedImage->storeAs('uploads/', $fileName);
-            return response()->json(
-                [
-                    'url' => route('storage.image', $fileName),
-                    'fileName' => $fileName
-                ]
-            );
+
+            if (!$uploadedImage->isValid()) {
+                return response()->json(['message' => 'Invalid upload.'], 422);
+            }
+
+            if (strpos($uploadedImage->getMimeType(), 'image/') !== 0) {
+                return response()->json(['message' => 'Only image uploads are allowed.'], 422);
+            }
+
+            $extension = $uploadedImage->getClientOriginalExtension() ?: $uploadedImage->extension();
+            $fileName = uniqid('img_', true) . ($extension ? ('.' . $extension) : '');
+
+            // Store on the default disk under uploads/
+            \Illuminate\Support\Facades\Storage::putFileAs('uploads', $uploadedImage, $fileName);
+
+            $url = route('storage.image', $fileName);
+
+            // Return a payload compatible with both CKEditor 4 and 5
+            return response()->json([
+                'uploaded' => 1,
+                'fileName' => $fileName,
+                'url' => $url,
+            ]);
         } catch (\Exception $exception) {
-            return response()->json('Something\'s went wrong, please try again later.', 500);
+            return response()->json(['message' => "Something went wrong, please try again later."], 500);
         }
     }
 
     public function removeImage(Request $request)
     {
         try {
-            $imageName = $request->get('image');
-            $imagePath = storage_path('uploads/' . $imageName);
-            if (file_exists($imagePath)) {
-                unlink($imagePath);
+            $imageName = (string) $request->get('image');
+            if ($imageName !== '') {
+                \Illuminate\Support\Facades\Storage::delete('uploads/' . $imageName);
             }
             return response()->json(['url' => '']);
         } catch (\Exception $exception) {
-            return response()->json('Something\'s went wrong, please try again later.', 500);
+            return response()->json(['message' => "Something went wrong, please try again later."], 500);
         }
     }
 

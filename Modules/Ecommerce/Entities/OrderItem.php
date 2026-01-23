@@ -72,13 +72,14 @@ class OrderItem extends Model
         if ($product && $variant) {
             $this->product_stubs = [
                 'product' => [
-                    'id'   => $product->id,
-                    'code' => $product->code,
+                    'uuid' => $product->uuid,
                     'name' => $product->name,
+                    'sku'  => $product->sku,
+                    'code' => $product->code,
                     'slug' => $product->slug
                 ],
                 'variant' => [
-                    'id'             => $variant->id,
+                    'uuid'           => $variant->uuid,
                     'name'           => $variant->name,
                     'cost_price'     => $variant->cost_price,
                     'price'          => $variant->price,
@@ -136,5 +137,32 @@ class OrderItem extends Model
             'variant_id',
             'product_id'
         );
+    }
+
+    public function getProductAttribute()
+    {
+        // If product snapshot exists, return it as a "fake model"
+        if (!empty($this->product_stubs['product'])) {
+            return $this->hydrateProductFromStub();
+        }
+
+        return [];
+    }
+
+    protected function hydrateProductFromStub()
+    {
+        $product = new Product();
+        $product->forceFill($this->product_stubs['product']);
+        $product->exists = true;
+
+        if (!empty($this->product_stubs['variant'])) {
+            $variant = new ProductVariant();
+            $variant->forceFill($this->product_stubs['variant']);
+            $variant->exists = true;
+
+            $product->setRelation('variant', $variant);
+        }
+
+        return $product;
     }
 }

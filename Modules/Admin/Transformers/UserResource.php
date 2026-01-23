@@ -26,9 +26,9 @@ class UserResource extends JsonResource
             'status'         => $this->status,
             'role'           => $this->getRoleNames()->first(),
             'has_company'    => $this->company()->exists(),
-            'staffs'         => UserResource::collection($this->whenLoaded('staffs')),
-            'sites'          => CompanyResource::collection($this->whenLoaded('sites')),
             'current_site'   => $this->when(request()->auth, CompanyResource::make($this->current_site), null),
+            'staffs'         => UserResource::collection($this->whenLoaded('staffs')),
+            'sites'          => SiteResource::collection($this->whenLoaded('sites')),
         ];
     }
 }

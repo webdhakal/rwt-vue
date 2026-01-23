@@ -38,7 +38,7 @@ class Company extends Model
         'custom_fields'    => 'array'
     ];
 
-    protected $with = ['staffs', 'address'];
+    protected $with = ['address'];
 
     protected static $hasRelations = ['address'];
 

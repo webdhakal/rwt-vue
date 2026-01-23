@@ -112,11 +112,11 @@ class CompanyController extends Controller
     {
         $currentCompanySites = $request->auth?->currentSite?->sites;
 
-        if (!$currentCompanySites) {
+        if (!$currentCompanySites || $currentCompanySites->isEmpty()) {
             $currentCompanySites = $request->auth->sites;
         }
 
-        if (!$currentCompanySites) {
+        if (!$currentCompanySites || $currentCompanySites->isEmpty()) {
             $this->setMessage('No any sites are assigned for you!');
             return $this->successResponse([]);
         }

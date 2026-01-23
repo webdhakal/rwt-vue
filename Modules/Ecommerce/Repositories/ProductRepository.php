@@ -29,6 +29,21 @@ class ProductRepository extends BaseRepository implements ProductRepositoryInter
         return $this->model->whereCode($code)->first();
     }
 
+    public function findByIdentifier(string $id): ?Product
+    {
+        return $this->model
+            ->when(
+                isUuid($id),
+                fn($q) =>
+                $q->where('uuid', $id),
+                fn($q) =>
+                $q->where('slug', $id)
+                    ->orWhere('code', $id)
+                    ->orWhere('sku', $id)
+            )
+            ->first();
+    }
+
     public function getSidebarHavingProducts()
     {
         return Cache::remember('sidebar_product_filters', now()->addDays(10), function () {

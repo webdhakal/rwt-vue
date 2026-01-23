@@ -72,22 +72,17 @@ Route::middleware('auth:api')->group(function () {
 
     // Route::apiResource('orders', OrderController::class);
     Route::post('orders-track', [OrderController::class, 'trackOrders']);
+    Route::apiResource('orders', OrderController::class);
 });
 
 Route::group([], function () {
-    Route::apiResource('orders', OrderController::class);
+    Route::apiResource('orders', OrderController::class)->only(['store']);
 
     // Stripe payment endpoints
     Route::post('orders/{id}/confirm-stripe-payment', [OrderController::class, 'confirmStripePayment']);
     Route::get('orders/{id}/payment-status', [OrderController::class, 'getPaymentStatus']);
 
     // Auth user carts
-    Route::apiResource('carts', CartController::class)->except(['show']);
-    Route::delete('/clear-cart', [CartController::class, 'clear']);
-});
-
-// handle guest carts or users carts
-Route::group(['prefix' => 'guest'], function () {
     Route::apiResource('carts', CartController::class)->except(['show']);
     Route::delete('/clear-cart', [CartController::class, 'clear']);
 });

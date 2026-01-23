@@ -20,6 +20,7 @@ use Modules\General\Http\Controllers\MenuController;
 use Modules\General\Http\Controllers\PageController;
 use Modules\General\Http\Controllers\PaymentController;
 use Modules\General\Http\Controllers\ContactUsController;
+use Modules\General\Http\Controllers\PaymentGatewayController;
 
 // admin routes
 Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth:api', 'role:superadmin|admin']], function () {
@@ -31,6 +32,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth:api'
     Route::apiResource('coupons', CouponController::class);
     Route::apiResource('static-options', StaticOptionController::class)->only(['index', 'store', 'update']);
     Route::apiResource('pages', PageController::class);
+    Route::apiResource('payment-gateways', PaymentGatewayController::class);
 });
 
 // protected routes

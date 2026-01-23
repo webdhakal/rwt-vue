@@ -30,7 +30,7 @@ return new class extends Migration
             $table->decimal('grand_total', 10, 2)->nullable();
             $table->string('payment_method')->default(PaymentMethodEnum::CREDIT->value);
             $table->string('payment_status')->nullable();
-            $table->string('status')->default(OrderStatusEnum::NEW->value);
+            $table->string('status')->default(OrderStatusEnum::PENDING->value);
             $table->longText('notes')->nullable();
             $table->decimal('shipping_amount', 10, 2)->nullable();
             $table->string('shipping_type')->default(ShippingTypeEnum::FLAT_RATE->value);

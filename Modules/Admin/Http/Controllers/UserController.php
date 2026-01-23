@@ -70,6 +70,10 @@ class UserController extends Controller
     public function store(UserRequest $request)
     {
         $user    = $this->userRepository->store($request);
+        if ($request->has('role')) {
+            $user->assignRole($request->role);
+        }
+
         $payload = new UserResource($user);
 
         return $this->createdResponse($payload);

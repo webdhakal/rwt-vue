@@ -124,7 +124,7 @@ class OrderRequest extends FormRequest
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
-            if ($this->has('user') && $this->isMethod('POST')) {
+            if (!request()->auth && $this->has('user') && $this->isMethod('POST')) {
                 $this->createGuestUser();
             }
         });

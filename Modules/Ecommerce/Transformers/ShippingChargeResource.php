@@ -20,6 +20,7 @@ class ShippingChargeResource extends JsonResource
             'id'            => $this->uuid,
             'city'          => $this->city_name,
             'state'         => $this->when($this->state, StateResource::make($this->state)),
+            'postal_code'   => $this->postal_code,
             'charge'        => $this->charge,
             'tax_charge'    => get_static_option('tax_percentage', 10),
             'offset_charge' => get_static_option('max_order_total_for_shipping_charge', 1000)

@@ -75,6 +75,8 @@ class User extends Model implements CanResetPasswordContract
         'created_at'
     ];
 
+    protected $with = ['address'];
+
     protected static array $columnMappings = [
         'name'      => ['first_name', 'last_name'],
         'full_name' => ['first_name', 'last_name'],
@@ -89,12 +91,6 @@ class User extends Model implements CanResetPasswordContract
         'email',
         'phone'
     ];
-
-    protected $hasSingleMedia = true;
-
-    /*
-    player stats: goals | assists | saves | fouls | minutes_played
-    */
 
     /**
      * The attributes that should be hidden for serialization.

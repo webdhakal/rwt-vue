@@ -133,7 +133,7 @@ class ProductVariant extends Model
             return $this->attributes['price'];
         }
 
-        $company = request()->auth->company()->first();
+        $company = request()->auth?->company()?->first();
 
         if (!$company) {
             return $this->attributes['price'];

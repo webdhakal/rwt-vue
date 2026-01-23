@@ -62,6 +62,7 @@ const form = useForm({
   assign_to: "",
   label_ids: [],
   selectAll: false,
+  ref: "",
 });
 
 const deliveryForm = useForm({
@@ -69,6 +70,7 @@ const deliveryForm = useForm({
   delivery_method: "",
   photos: [],
   signature: null,
+  recipient_name: "",
   remarks: "",
 });
 
@@ -81,6 +83,7 @@ const deliveryMethod = ref(""); // "offline" or "inperson"
 const deliveryPhotos = ref([]);
 const deliverySignature = ref(null);
 const deliveryRemarks = ref("");
+const deliveryRecipientName = ref("");
 const cameraInputRef = ref(null);
 const photoInputRef = ref(null);
 const completionLoading = ref(false);
@@ -111,6 +114,7 @@ function openDeliveryCompletionModal(order) {
   deliveryPhotos.value = [];
   deliverySignature.value = null;
   deliveryRemarks.value = "";
+  deliveryRecipientName.value = "";
   OpenDeliveryCompletion.value = true;
 }
 
@@ -121,6 +125,7 @@ function closeDeliveryCompletionModal() {
   deliveryPhotos.value = [];
   deliverySignature.value = null;
   deliveryRemarks.value = "";
+  deliveryRecipientName.value = "";
 }
 
 function triggerCameraInput() {
@@ -173,6 +178,15 @@ async function submitDeliveryCompletion() {
     return;
   }
 
+  if (deliveryMethod.value === "inperson" && !deliveryRecipientName.value) {
+    showAction(
+      "Validation Error",
+      "Please enter the recipient name for in-person delivery.",
+      true
+    );
+    return;
+  }
+
   if (deliveryMethod.value === "inperson" && !deliverySignature.value) {
     showAction(
       "Validation Error",
@@ -198,6 +212,7 @@ async function submitDeliveryCompletion() {
     deliveryForm.delivery_method = deliveryMethod.value;
     deliveryForm.remarks = deliveryRemarks.value;
     if (deliveryMethod.value === "inperson") {
+      deliveryForm.recipient_name = deliveryRecipientName.value;
       deliveryForm.signature = dataURLtoFile(deliverySignature.value, "signature.png");
     } else if (deliveryMethod.value === "offline") {
       deliveryPhotos.value.forEach((photo, index) => {
@@ -223,8 +238,9 @@ async function submitDeliveryCompletion() {
 function initUpdate(order) {
   Open.value = true;
   updating.value = order;
-
+  form.assign_to = order.delivery_man?.id || "";
   form.status = order.status;
+  form.ref = order;
 }
 
 function openDialog(data = null) {
@@ -379,9 +395,9 @@ const assignDelivery = () => {
 function confirmDelete(order) {
   let result = prompt(
     "Type 'yes' to confirm delete order #" +
-    order.id +
-    " from: " +
-    order?.customer?.name ?? "Unknown"
+      order.id +
+      " from: " +
+      order?.customer?.name ?? "Unknown"
   );
 
   if (result) {
@@ -520,7 +536,6 @@ let source = "order";
 
 <template>
   <AuthenticatedLayout>
-
     <Head title="All Orders" />
 
     <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-4 mb-4">
@@ -545,8 +560,10 @@ let source = "order";
       <div class="flex flex-wrap items-center gap-3 justify-between">
         <div class="flex items-center gap-3">
           <!-- Date Filter -->
-          <select v-model="filters.period"
-            class="px-6 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+          <select
+            v-model="filters.period"
+            class="px-6 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          >
             <option value="">All Time</option>
             <option value="today">Today</option>
             <option value="yesterday">Yesterday</option>
@@ -559,42 +576,69 @@ let source = "order";
           </select>
 
           <!-- Order Status Filter -->
-          <select v-model="filters.status"
-            class="px-6 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+          <select
+            v-model="filters.status"
+            class="px-6 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          >
             <option value="">All Statuses</option>
-            <option v-for="status in compact.order_statuses" :key="status.value" :value="status.value">
+            <option
+              v-for="status in compact.order_statuses"
+              :key="status.value"
+              :value="status.value"
+            >
               {{ status.label }}
             </option>
           </select>
 
           <!-- Delivery Method Filter -->
-          <select v-model="filters.delivery_method"
-            class="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+          <select
+            v-model="filters.delivery_method"
+            class="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          >
             <option value="">All Methods</option>
-            <option v-for="method in compact.delivery_methods" :key="method.value" :value="method.value">
+            <option
+              v-for="method in compact.delivery_methods"
+              :key="method.value"
+              :value="method.value"
+            >
               {{ method.label }}
             </option>
           </select>
 
           <!-- Clear Button -->
-          <button v-if="filters.status || filters.delivery_method || filters.period" @click="clearFilters()"
-            class="px-4 py-2 text-sm text-white bg-red-600 hover:bg-red-600/70 rounded-lg font-medium transition-colors">
+          <button
+            v-if="filters.status || filters.delivery_method || filters.period"
+            @click="clearFilters()"
+            class="px-4 py-2 text-sm text-white bg-red-600 hover:bg-red-600/70 rounded-lg font-medium transition-colors"
+          >
             Clear All
           </button>
         </div>
 
         <!-- Search -->
         <div class="relative flex-1">
-          <PhMagnifyingGlass class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500" />
-          <Input id="search" type="text" v-model="filters.search" placeholder="Search ..." class="pl-10 !mt-0" />
+          <PhMagnifyingGlass
+            class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500"
+          />
+          <Input
+            id="search"
+            type="text"
+            v-model="filters.search"
+            placeholder="Search ..."
+            class="pl-10 !mt-0"
+          />
         </div>
       </div>
     </div>
 
     <div v-if="Open" class="fixed inset-0 bg-black/60 z-[999] overflow-y-auto">
       <div class="flex items-start justify-center min-h-screen px-4">
-        <div class="bg-white relative shadow-3xl border-0 p-0 rounded-lg overflow-hidden w-full max-w-lg my-8">
-          <div class="flex bg-white border-b border-black/10 items-center justify-between px-5 py-3">
+        <div
+          class="bg-white relative shadow-3xl border-0 p-0 rounded-lg overflow-hidden w-full max-w-lg my-8"
+        >
+          <div
+            class="flex bg-white border-b border-black/10 items-center justify-between px-5 py-3"
+          >
             <h5 class="font-semibold text-lg">
               {{ updating != null ? "Update Order" : "Create Order" }}
             </h5>
@@ -609,16 +653,30 @@ let source = "order";
                   <InputLabel>Status</InputLabel>
                   <select v-model="form.status" class="form-select">
                     <option value="">Select Status</option>
-                    <option v-for="status in compact.order_statuses" :key="status.value" :value="status.value">
+                    <option
+                      v-for="status in compact.order_statuses"
+                      :key="status.value"
+                      :value="status.value"
+                    >
                       {{ status.label }}
                     </option>
                   </select>
                 </div>
-                <div class="space-y-2" v-if="form.status === 'shipped'">
+                <div
+                  class="space-y-2"
+                  v-if="
+                    form.status === 'shipped' &&
+                    form.ref.delivery_method != 'collect_from_warehouse'
+                  "
+                >
                   <InputLabel>Assigned to</InputLabel>
                   <select v-model="form.assign_to" class="form-select">
                     <option value="">Select Person</option>
-                    <option v-for="person in compact.delivery_mans" :key="person.uuid" :value="person.uuid">
+                    <option
+                      v-for="person in compact.delivery_mans"
+                      :key="person.uuid"
+                      :value="person.uuid"
+                    >
                       {{ person.name }}
                     </option>
                   </select>
@@ -626,9 +684,18 @@ let source = "order";
               </div>
 
               <div class="flex justify-end items-center mt-8 gap-4">
-                <Button type="button" @click="reset()" name="Discard" class="!bg-gray-300" />
+                <Button
+                  type="button"
+                  @click="reset()"
+                  name="Discard"
+                  class="!bg-gray-300"
+                />
 
-                <Button :disabled="form.processing" type="submit" :name="updating != null ? 'Update' : 'Create'">
+                <Button
+                  :disabled="form.processing"
+                  type="submit"
+                  :name="updating != null ? 'Update' : 'Create'"
+                >
                 </Button>
               </div>
             </form>
@@ -643,23 +710,23 @@ let source = "order";
           <thead>
             <tr>
               <th><span @click="sort('name')">Order Code</span></th>
-              <th><span @click="sort('parent_id')">Order For &duarr;</span></th>
-              <th><span @click="sort('parent_id')">Quantity &duarr;</span></th>
-              <th><span @click="sort('parent_id')">Total &duarr;</span></th>
+              <th><span @click="sort('parent_id')">Order For </span></th>
+              <th><span @click="sort('parent_id')">Qty</span></th>
+              <th><span @click="sort('parent_id')">Total </span></th>
               <th><span @click="sort('parent_id')">Order Date &duarr;</span></th>
-              <th><span @click="sort('parent_id')">Delivery Date &duarr;</span></th>
-              <th><span @click="sort('status')">Status &duarr;</span></th>
+              <th>
+                <span @click="sort('delivery_method')">Delivery </span>
+              </th>
+              <!-- <th><span @click="sort('parent_id')">Delivery Date </span></th> -->
+              <th><span @click="sort('status')">Status </span></th>
             </tr>
           </thead>
           <tbody>
             <template v-for="order in orders" :key="order.id">
               <!-- Main Row (clickable) -->
-              <tr class="cursor-pointer hover:bg-gray-50 transition-colors"
-                :class="{ 'bg-indigo-50': expandedOrderId === order.id }" @click="toggleExpand(order.id)">
+              <tr class="cursor-pointer hover:bg-gray-50 transition-colors">
                 <td class="font-medium" @click="">
-                  <CopyText :text="order.order_code">
-                    #{{ order.order_code }}
-                  </CopyText>
+                  <CopyText :text="order.order_code"> #{{ order.order_code }} </CopyText>
                 </td>
 
                 <td class="flex flex-col gap-1 text-sm">
@@ -675,13 +742,22 @@ let source = "order";
                 <td class="text-center font-medium">
                   {{ order.orderItems?.length || 0 }}
                 </td>
-                <td class="font-semibold text-indigo-600">{{ order.grand_total }}</td>
+                <td class="font-semibold text-indigo-600">
+                  A$ {{ order.grand_total ?? "—" }}
+                </td>
                 <td>{{ order.created_at }}</td>
-                <td>{{ order.dispatch_time ?? "—" }}</td>
+                <td>
+                  {{ order.delivery_method ?? "—" }}
+                  <p>{{ order.delivery_man?.name }}</p>
+                </td>
+                <!-- <td>{{ order.dispatch_time ?? "—" }}</td> -->
                 <td>
                   <div class="flex items-center gap-3">
-                    <button v-if="!isDeliveryMan" @click.stop="initUpdate(order)"
-                      class="text-blue-600 hover:text-blue-800">
+                    <button
+                      v-if="!isDeliveryMan"
+                      @click.stop="initUpdate(order)"
+                      class="text-blue-600 hover:text-blue-800"
+                    >
                       <EditIcon />
                     </button>
 
@@ -693,32 +769,28 @@ let source = "order";
                       Process Return
                     </button> -->
 
-                    <button v-if="isDeliveryMan && order.status === 'shipped'"
+                    <button
+                      v-if="isDeliveryMan && order.status === 'shipped'"
                       @click.stop="openDeliveryCompletionModal(order)"
-                      class="btn px-2 text-black primary-bg-hover hover:text-white">
+                      class="btn px-2 text-black primary-bg-hover hover:text-white"
+                    >
                       Complete Delivery
                     </button>
 
-                    <span :class="statusClass(order.status)"
-                      class="inline-flex items-center rounded-full text-xs px-3 py-1 capitalize font-medium">
+                    <span
+                      :class="statusClass(order.status)"
+                      class="inline-flex items-center rounded-full text-xs px-3 py-1 capitalize font-medium"
+                    >
                       {{ order.status }}
                     </span>
 
-                    <PhCaretDown :class="{
-                      'rotate-180 transform transition-transform':
-                        expandedOrderId === order.id,
-                    }" class="w-5 h-5 text-gray-400 ml-auto" />
-                  </div>
-                </td>
-              </tr>
-
-              <!-- Expandable Row (MUST be a <tr><td colspan="all">) -->
-              <tr v-if="expandedOrderId === order.id" :id="`order-details-${order.id}`">
-                <td colspan="7" class="p-0">
-                  <div class="bg-gray-50 border-t border-gray-200">
-                    <div class="p-6 animate-in slide-in-from-top duration-300">
-                      <OrderDetailAccordion :order="order" />
-                    </div>
+                    <Link
+                      :href="route('admin.orders.show', order.id)"
+                      class="text-blue-600 hover:text-blue-800"
+                      @click.stop
+                    >
+                      <PhEye class="w-5 h-5" />
+                    </Link>
                   </div>
                 </td>
               </tr>
@@ -731,13 +803,24 @@ let source = "order";
     </div>
 
     <!-- Delivery Completion Modal -->
-    <div v-if="OpenDeliveryCompletion" class="fixed inset-0 bg-black/60 z-[999] overflow-y-auto">
+    <div
+      v-if="OpenDeliveryCompletion"
+      class="fixed inset-0 bg-black/60 z-[999] overflow-y-auto"
+    >
       <div class="flex items-start justify-center min-h-screen px-4 py-6">
-        <div class="bg-white relative shadow-3xl border-0 p-0 rounded-lg overflow-hidden w-full max-w-2xl">
+        <div
+          class="bg-white relative shadow-3xl border-0 p-0 rounded-lg overflow-hidden w-full max-w-2xl"
+        >
           <!-- Modal Header -->
-          <div class="flex bg-white border-b border-black/10 items-center justify-between px-5 py-3">
+          <div
+            class="flex bg-white border-b border-black/10 items-center justify-between px-5 py-3"
+          >
             <h5 class="font-semibold text-lg">Complete Delivery</h5>
-            <button class="text-black/40 hover:text-black" type="button" @click="closeDeliveryCompletionModal()">
+            <button
+              class="text-black/40 hover:text-black"
+              type="button"
+              @click="closeDeliveryCompletionModal()"
+            >
               <PhX :size="32" class="w-5 h-5" />
             </button>
           </div>
@@ -760,37 +843,83 @@ let source = "order";
 
             <!-- Delivery Method Selection -->
             <div class="mb-6">
-              <label class="block text-sm font-semibold text-gray-900 mb-3">Delivery Method</label>
+              <label class="block text-sm font-semibold text-gray-900 mb-3"
+                >Delivery Method</label
+              >
               <div class="space-y-3">
-                <label class="flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all" :class="deliveryMethod === 'inperson'
-                  ? 'border-blue-500 bg-blue-50'
-                  : 'border-gray-200 hover:border-gray-300'
-                  ">
-                  <input type="radio" v-model="deliveryMethod" value="inperson" class="w-4 h-4 text-blue-600" />
+                <label
+                  class="flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all"
+                  :class="
+                    deliveryMethod === 'inperson'
+                      ? 'border-blue-500 bg-blue-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  "
+                >
+                  <input
+                    type="radio"
+                    v-model="deliveryMethod"
+                    value="inperson"
+                    class="w-4 h-4 text-blue-600"
+                  />
                   <span class="ml-3 font-medium">In Person Delivery</span>
                   <span class="ml-auto text-xs text-gray-500">(With Signature)</span>
                 </label>
 
-                <label class="flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all" :class="deliveryMethod === 'offline'
-                  ? 'border-blue-500 bg-blue-50'
-                  : 'border-gray-200 hover:border-gray-300'
-                  ">
-                  <input type="radio" v-model="deliveryMethod" value="offline" class="w-4 h-4 text-blue-600" />
+                <label
+                  class="flex items-center p-4 border-2 rounded-lg cursor-pointer transition-all"
+                  :class="
+                    deliveryMethod === 'offline'
+                      ? 'border-blue-500 bg-blue-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  "
+                >
+                  <input
+                    type="radio"
+                    v-model="deliveryMethod"
+                    value="offline"
+                    class="w-4 h-4 text-blue-600"
+                  />
                   <span class="ml-3 font-medium">Offline Delivery</span>
                   <span class="ml-auto text-xs text-gray-500">(With Photo/Document)</span>
                 </label>
               </div>
             </div>
 
+            <!-- In Person Delivery - Recipient Name Section -->
+            <div v-if="deliveryMethod === 'inperson'" class="mb-6">
+              <label class="block text-sm font-semibold text-gray-900 mb-2"
+                >Recipient Name</label
+              >
+              <input
+                v-model="deliveryRecipientName"
+                type="text"
+                placeholder="Enter recipient name"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+
             <!-- In Person Delivery - Signature Section -->
             <div v-if="deliveryMethod === 'inperson'" class="mb-6">
-              <label class="block text-sm font-semibold text-gray-900 mb-3">Customer Signature</label>
+              <label class="block text-sm font-semibold text-gray-900 mb-3"
+                >Recipient Signature</label
+              >
               <div class="border-2 border-dashed border-gray-300 rounded-lg p-4">
-                <SignaturePad v-if="!deliverySignature" @signature-captured="handleSignature" class="w-full" />
+                <SignaturePad
+                  v-if="!deliverySignature"
+                  @signature-captured="handleSignature"
+                  class="w-full"
+                />
                 <div v-else class="space-y-3">
-                  <img :src="deliverySignature" alt="Signature" class="w-full border border-gray-300 rounded-lg" />
-                  <button type="button" @click="clearSignature()"
-                    class="w-full px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg border border-red-200">
+                  <img
+                    :src="deliverySignature"
+                    alt="Signature"
+                    class="w-full border border-gray-300 rounded-lg"
+                  />
+                  <button
+                    type="button"
+                    @click="clearSignature()"
+                    class="w-full px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg border border-red-200"
+                  >
                     Clear Signature
                   </button>
                 </div>
@@ -799,47 +928,109 @@ let source = "order";
 
             <!-- Offline Delivery - Photo Section -->
             <div v-if="deliveryMethod === 'offline'" class="mb-6">
-              <label class="block text-sm font-semibold text-gray-900 mb-3">Upload Photo/Document</label>
+              <label class="block text-sm font-semibold text-gray-900 mb-3"
+                >Upload Photo/Document</label
+              >
 
               <!-- Photo Upload Area -->
               <div class="space-y-3 mb-4">
-                <button type="button" @click="triggerCameraInput()"
-                  class="w-full px-4 py-3 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded-lg border border-blue-200 flex items-center justify-center gap-2">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z">
-                    </path>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                <button
+                  type="button"
+                  @click="triggerCameraInput()"
+                  class="w-full px-4 py-3 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded-lg border border-blue-200 flex items-center justify-center gap-2"
+                >
+                  <svg
+                    class="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                    ></path>
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                    ></path>
                   </svg>
                   Capture from Camera
                 </button>
 
-                <button type="button" @click="triggerPhotoInput()"
-                  class="w-full px-4 py-3 text-sm font-medium text-green-600 hover:bg-green-50 rounded-lg border border-green-200 flex items-center justify-center gap-2">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                <button
+                  type="button"
+                  @click="triggerPhotoInput()"
+                  class="w-full px-4 py-3 text-sm font-medium text-green-600 hover:bg-green-50 rounded-lg border border-green-200 flex items-center justify-center gap-2"
+                >
+                  <svg
+                    class="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 4v16m8-8H4"
+                    ></path>
                   </svg>
                   Upload from Gallery
                 </button>
 
-                <input ref="cameraInputRef" type="file" accept="image/*" capture="environment" multiple class="hidden"
-                  @change="handlePhotoCapture" />
+                <input
+                  ref="cameraInputRef"
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  multiple
+                  class="hidden"
+                  @change="handlePhotoCapture"
+                />
 
-                <input ref="photoInputRef" type="file" accept="image/*" multiple class="hidden"
-                  @change="handlePhotoCapture" />
+                <input
+                  ref="photoInputRef"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  class="hidden"
+                  @change="handlePhotoCapture"
+                />
               </div>
 
               <!-- Photo Gallery -->
               <div v-if="deliveryPhotos.length > 0" class="grid grid-cols-3 gap-3">
-                <div v-for="(photo, index) in deliveryPhotos" :key="index" class="relative group">
-                  <img :src="photo.preview" alt="Captured photo"
-                    class="w-full h-24 object-cover rounded-lg border border-gray-200" />
-                  <button type="button" @click="removePhoto(index)"
-                    class="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
-                      </path>
+                <div
+                  v-for="(photo, index) in deliveryPhotos"
+                  :key="index"
+                  class="relative group"
+                >
+                  <img
+                    :src="photo.preview"
+                    alt="Captured photo"
+                    class="w-full h-24 object-cover rounded-lg border border-gray-200"
+                  />
+                  <button
+                    type="button"
+                    @click="removePhoto(index)"
+                    class="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M6 18L18 6M6 6l12 12"
+                      ></path>
                     </svg>
                   </button>
                 </div>
@@ -848,24 +1039,41 @@ let source = "order";
 
             <!-- Remarks Section -->
             <div class="mb-6">
-              <label class="block text-sm font-semibold text-gray-900 mb-2">Remarks (Optional)</label>
-              <textarea v-model="deliveryRemarks" placeholder="Add any delivery notes or remarks..." rows="3"
-                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-          </textarea>
+              <label class="block text-sm font-semibold text-gray-900 mb-2"
+                >Remarks (Optional)</label
+              >
+              <textarea
+                v-model="deliveryRemarks"
+                placeholder="Add any delivery notes or remarks..."
+                rows="3"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+              </textarea>
             </div>
           </div>
 
           <!-- Modal Footer -->
-          <div class="flex justify-end items-center gap-4 px-6 py-4 border-t border-gray-200 bg-gray-50">
-            <button type="button" @click="closeDeliveryCompletionModal()"
-              class="px-6 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 rounded-lg border border-gray-300">
+          <div
+            class="flex justify-end items-center gap-4 px-6 py-4 border-t border-gray-200 bg-gray-50"
+          >
+            <button
+              type="button"
+              @click="closeDeliveryCompletionModal()"
+              class="px-6 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 rounded-lg border border-gray-300"
+            >
               Cancel
             </button>
-            <button type="button" @click="submitDeliveryCompletion()" :disabled="completionLoading ||
-              (deliveryMethod == 'inperson' && !deliverySignature) ||
-              (deliveryMethod == 'offline' && deliveryPhotos.length == 0)
+            <button
+              type="button"
+              @click="submitDeliveryCompletion()"
+              :disabled="
+                completionLoading ||
+                (deliveryMethod == 'inperson' &&
+                  (!deliveryRecipientName || !deliverySignature)) ||
+                (deliveryMethod == 'offline' && deliveryPhotos.length == 0)
               "
-              class="px-6 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">
+              class="px-6 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               {{ completionLoading ? "Completing..." : "Complete Delivery" }}
             </button>
           </div>

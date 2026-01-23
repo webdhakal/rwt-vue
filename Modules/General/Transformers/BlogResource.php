@@ -19,6 +19,7 @@ class BlogResource extends JsonResource
             'name'        => $this->name,
             'slug'        => $this->slug,
             'description' => $this->description,
+            'content'     => $this->content,
             'sub_title'   => $this->sub_title,
             'status'      => $this->status
         ];

@@ -132,7 +132,7 @@ watch(
         </div>
 
         <div class="grid grid-cols-2 gap-4 mb-5">
-          <div>
+          <!-- <div>
             <InputLabel>Template</InputLabel>
             <Select v-model="form.template">
               <option value="default">Default</option>
@@ -154,7 +154,7 @@ watch(
                 {{ pg.name }}
               </option>
             </Select>
-          </div>
+          </div> -->
         </div>
 
         <div class="grid grid-cols-2 gap-4 mb-5">
@@ -170,7 +170,7 @@ watch(
         </div>
 
         <div class="flex items-center gap-4">
-          <div class="flex items-center gap-2">
+          <!-- <div class="flex items-center gap-2">
             <input
               type="checkbox"
               v-model="form.is_homepage"
@@ -178,7 +178,7 @@ watch(
               class="form-checkbox h-5 w-5 primary-text border border-gray-300 rounded"
             />
             <InputLabel>Set as Homepage</InputLabel>
-          </div>
+          </div> -->
 
           <div class="flex items-center gap-2">
             <Select v-model="form.status" class="!mt-0">

@@ -19,7 +19,7 @@ class RolePermissionSeeder extends Seeder
 
         foreach ($roles as $roleName) {
             $guard = match ($roleName) {
-                UserRoleEnum::COMPANY => 'vendor',
+                // UserRoleEnum::COMPANY => 'vendor',
                 default => 'web',
             };
 

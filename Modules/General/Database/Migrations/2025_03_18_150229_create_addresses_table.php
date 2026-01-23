@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('uuid')->unique();
             $table->nullableMorphs('addressable');
             $table->boolean('is_primary')->default(false);
+            $table->boolean('same_as_shipping')->default(false);
             $table->string('name')->nullable();
             $table->string('first_name')->nullable();
             $table->string('last_name')->nullable();

@@ -19,7 +19,8 @@ const props = defineProps({
   },
 });
 
-const { data: blog } = usePagePayload();
+const { data: blogData } = usePagePayload();
+const blog = blogData.value
 
 const form = useForm({
   name: blog.name || "",

@@ -34,12 +34,13 @@ const grandTotal = computed(() => {
             <tr v-for="item in order.orderItems" :key="item.id" class="border-2 bg-black/10">
               <td class="py-2">
                 <div class="flex items-center gap-3">
-                  <div class="w-12 h-12 bg-gray-200 border-2 border-dashed rounded-lg"></div>
+                  <div class="w-12 h-12 bg-gray-400 border-2 border-dashed rounded-lg"></div>
                   <div>
-                    <div class="font-medium">
-                      {{ item.product?.name || "Product Name" }}
+                    <div class="font-medium space-x-1">
+                      <span>{{ item.product?.name }}</span>
+                      <span class="text-sm text-indigo-600">({{ item.product?.variant?.name }})</span>
                     </div>
-                    <div class="text-xs text-gray-500">
+                    <div class="text-xs text-gray-500" v-if="item.product?.sku">
                       SKU: {{ item.product?.sku || "-" }}
                     </div>
                   </div>

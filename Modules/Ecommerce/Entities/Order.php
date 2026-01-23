@@ -26,7 +26,7 @@ class Order extends Model
     protected static $hasRelations          = ['orderItems', 'addresses', 'fromAddress'];
     protected static $hasBelongsToRelations = ['site'];
 
-    protected $with = ['orderable', 'orderItems.variant', 'orderItems.product', 'fromAddress', 'addresses', 'user.sites'];
+    protected $with = ['orderable', 'orderItems.variant', 'orderItems.product', 'deliverable', 'fromAddress', 'addresses', 'user.sites'];
 
     protected $fillable = [
         'invoice_number',
@@ -151,6 +151,11 @@ class Order extends Model
         return $this->belongsTo(Company::class, 'site_id');
     }
 
+    public function getOrderSiteAttribute()
+    {
+        return $this?->site ?? $this?->orderUser?->currentSite ?? null;
+    }
+
     public function getOrderUserAttribute()
     {
         return $this->orderable ?? $this->user;
@@ -257,6 +262,24 @@ class Order extends Model
         }
 
         return $this->addresses;
+    }
+
+    public function getShippingAddressAttribute()
+    {
+        if ($this->fromAddress->isNotEmpty()) {
+            return $this->fromAddress()->shippingAddress()->first();
+        }
+
+        return $this->addresses()->shippingAddress()->first();
+    }
+
+    public function getBillingAddressAttribute()
+    {
+        if ($this->fromAddress->isNotEmpty()) {
+            return $this->fromAddress()->billingAddress()->first();
+        }
+
+        return $this->addresses()->billingAddress()->first();
     }
 
     public function loyalty()

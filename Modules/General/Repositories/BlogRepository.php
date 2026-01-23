@@ -12,4 +12,17 @@ class BlogRepository extends BaseRepository implements BlogRepositoryInterface
     {
         parent::__construct($model);
     }
+
+    public function findByIdentifier(string $id)
+    {
+        return $this->model
+            ->when(
+                isUuid($id),
+                fn($q) =>
+                $q->where('uuid', $id),
+                fn($q) =>
+                $q->where('slug', $id)
+            )
+            ->first();
+    }
 }

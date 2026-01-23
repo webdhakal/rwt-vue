@@ -63,8 +63,12 @@ class BaseJsonResource extends JsonResource
 
     protected function appendedInitials(): array
     {
+        if (blank($this->initials)) {
+            return [];
+        }
+
         return [
-            'initials' => $this?->initials ?? null,
+            'initials' => $this->initials,
         ];
     }
 

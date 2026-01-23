@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Tax Invoice</title>
+    <title>Admin Tax Invoice</title>
     <style>
         body {
             margin: 0;
@@ -122,7 +122,7 @@
                 <td class="text-right">
                     <div class="badge">Tax Invoice</div>
                     <div class="mt-10 sub">
-                        Invoice: <strong>{{ $order->invoice_number }}</strong><br>
+                        Invoice #: <strong>{{ $order->invoice_number }}</strong><br>
                         Date: {{ $order->created_at }}
                     </div>
                 </td>

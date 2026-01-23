@@ -21,6 +21,7 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->string('sub_title');
             $table->text('description')->nullable();
+            $table->longText('content')->nullable();
             $table->json('categories')->nullable();
             $table->json('tags')->nullable();
             $table->string('status')->default(BlogStatusEnum::PUBLISHED->value);

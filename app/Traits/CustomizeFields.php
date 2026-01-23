@@ -93,9 +93,13 @@ trait CustomizeFields
             return null;
         }
 
-        return collect(explode(' ', $base))
-            ->filter()
-            ->map(fn($word) => Str::upper(Str::substr($word, 0, 1)))
-            ->implode('');
+        return Str::limit(
+            collect(explode(' ', $base))
+                ->filter()
+                ->map(fn($word) => Str::upper(Str::substr($word, 0, 1)))
+                ->implode(''),
+            4,
+            '' // no ellipsis
+        );
     }
 }

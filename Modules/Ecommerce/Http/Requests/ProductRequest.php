@@ -21,13 +21,13 @@ class ProductRequest extends FormRequest
     {
         // Base rules for both create and update
         $rules = [
-            'name'                               => 'required|string|max:255',
-            'status'                             => 'nullable|in:' . valid_enum(ProductStatusEnum::class),
-            'brand_id'                           => 'nullable|exists:brands,id',
-            'summary'                            => 'nullable|string|max:500',
-            'description'                        => 'nullable',
-            'specifications'                     => 'nullable|array',
-            'features'                           => 'nullable|array',
+            'name'           => 'required|string|max:255',
+            'status'         => 'nullable|in:' . valid_enum(ProductStatusEnum::class),
+            'brand_id'       => 'nullable|exists:brands,id',
+            'summary'        => 'nullable|string|max:500',
+            'description'    => 'nullable',
+            'specifications' => 'nullable|array',
+            'features'       => 'nullable|array',
             // 'files.*'                            => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
             'files.*'                            => 'nullable|max:4096',
             'tags'                               => 'nullable|array',
@@ -81,10 +81,10 @@ class ProductRequest extends FormRequest
         return true;
     }
 
-    public function failedValidation(Validator $validator)
-    {
-        dd($validator);
-    }
+    // public function failedValidation(Validator $validator)
+    // {
+    //     dd($validator);
+    // }
 
     /**
      * Get custom error messages for validation.

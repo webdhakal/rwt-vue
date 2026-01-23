@@ -15,6 +15,7 @@ class Blog extends Model
         'slug',
         'sub_title',
         'description',
+        'content',
         'categories',
         'tags',
         'status',

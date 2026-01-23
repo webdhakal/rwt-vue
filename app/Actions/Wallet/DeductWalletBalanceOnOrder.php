@@ -2,6 +2,7 @@
 
 namespace App\Actions\Wallet;
 
+use Modules\Admin\Entities\Company;
 use Modules\Ecommerce\Entities\Order;
 use Modules\Ecommerce\Enums\PaymentMethodEnum;
 
@@ -12,28 +13,57 @@ class DeductWalletBalanceOnOrder
      */
     public function handle(Order $order): void
     {
-        $site = request()->auth?->currentSite;
-
-        if (!$site) {
-            return; // No site, nothing to deduct
-        }
-
-        // Only deduct if payment method is CREDIT
-        if ($order->payment_method !== PaymentMethodEnum::CREDIT->value) {
+        // Only CREDIT payments affect wallet
+        if (strtolower($order->payment_method) !== PaymentMethodEnum::CREDIT->value) {
             return;
         }
 
-        // Use current site if it has wallet, else parent
-        $walletSite = $site->has_active_wallet ? $site : $site->parent;
+        $user = request()->auth;
+        $currentSite = $user?->currentSite;
+
+        // Resolve base site
+        $site = $order->site ?? $currentSite;
+
+        if (!$site) {
+            return;
+        }
+
+        $walletSite = $this->resolveWalletSite(
+            site: $site,
+            currentSite: $currentSite,
+            hasCompany: (bool) $user?->company,
+        );
 
         if (!$walletSite) {
-            // Optionally: throw exception if no wallet found
-            throw new \Exception('No wallet available for deduction.');
+            throw new \Exception('Insufficient wallet balance or no active wallet found.');
         }
 
         $walletSite->forceWithdraw(
             amount: $order->grand_total,
             walletName: $walletSite->walletName()
         );
+    }
+
+    protected function resolveWalletSite(
+        Company $site,
+        ?Company $currentSite,
+        bool $hasCompany,
+    ): ?Company {
+        // 1️⃣ Order site has priority
+        if ($site->has_active_wallet) {
+            return $site;
+        }
+
+        // 2️⃣ Auth user has company → use current site
+        if ($hasCompany && $currentSite?->has_active_wallet) {
+            return $currentSite;
+        }
+
+        // 3️⃣ Fallback → current site parent
+        if ($currentSite?->parent?->has_active_wallet) {
+            return $currentSite->parent;
+        }
+
+        return null;
     }
 }

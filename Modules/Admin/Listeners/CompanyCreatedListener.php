@@ -3,7 +3,6 @@
 namespace Modules\Admin\Listeners;
 
 use Modules\Admin\Events\CompanyCreatedEvent;
-use App\Enums\UserRoleEnum;
 
 class CompanyCreatedListener
 {
@@ -13,8 +12,8 @@ class CompanyCreatedListener
             return;
         }
 
-        // makes only active for company
-        $isActive =  !request()->has('is_site');
+        // make active to true only for first site
+        $isActive = request()->auth->currentSite == null;
 
         // Attach admin to company
         $event->company->admin()->syncWithPivotValues(

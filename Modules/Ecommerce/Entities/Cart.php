@@ -17,10 +17,12 @@ class Cart extends Model
         'expires_at'
     ];
 
+    protected $appends = ['cart_count'];
+
     protected $casts = [
         'total'      => 'float',
         'is_guest'   => 'boolean',
-        'expires_at' => 'datetime',
+        'expires_at' => 'datetime'
     ];
 
     public function user()
@@ -31,6 +33,11 @@ class Cart extends Model
     public function items()
     {
         return $this->hasMany(CartItem::class);
+    }
+
+    public function getCartCountAttribute()
+    {
+        return $this->items()->sum('quantity');
     }
 
     public function variants()

@@ -4,12 +4,12 @@ namespace Modules\Ecommerce\Observers;
 
 use App\Mail\CreditInvoice;
 use App\Mail\CreditInvoiceAdmin;
-use App\Mail\OrderAdmin;
+use App\Mail\DeliveryManAssignment;
+use App\Mail\OrderDeliveryConfirmation;
 use App\Mail\OrderReceiver;
 use Modules\Ecommerce\Entities\Order;
 use Modules\Ecommerce\Enums\OrderStatusEnum;
 use Modules\General\Entities\SiteSetting;
-use Modules\General\Jobs\SendFirebaseNotificationJob;
 use Modules\General\Services\MailService;
 
 class OrderObserver
@@ -21,7 +21,7 @@ class OrderObserver
     {
         $mailData = [
             'creator'        => $order->orderUser,
-            'company'        => $order->orderUser?->companies?->first(),
+            'company'        => $order->orderSite,
             'tax_percentage' => get_static_option('tax_percentage', 10),
             'order'          => $order,
             'url'            => frontUrl('orders/' . $order->uuid),
@@ -36,7 +36,7 @@ class OrderObserver
             );
         }
 
-        if (request()->auth) {
+        if (request()->auth && $order->orderSite) {
             MailService::send(
                 recipients: $mailData['creator'],
                 userMailableClass: CreditInvoice::class,
@@ -52,6 +52,27 @@ class OrderObserver
      */
     public function updated(Order $order): void
     {
+        // Check if delivery man was assigned
+        if ($order->isDirty('deliverable_id') && $order->deliverable_id) {
+            $deliveryMan = $order->refresh()->deliverable;
+
+            if ($deliveryMan && $deliveryMan->email) {
+                $mailData = [
+                    'deliveryMan'     => $deliveryMan,
+                    'order'           => $order,
+                    'url'             => route('admin.orders.show', $order->uuid),
+                    'setting'         => SiteSetting::first()
+                ];
+
+                MailService::send(
+                    recipients: $deliveryMan->email,
+                    userMailableClass: DeliveryManAssignment::class,
+                    data: $mailData,
+                    queue: true
+                );
+            }
+        }
+
         if (!$order->isDirty('status')) {
             return;
         }
@@ -62,19 +83,20 @@ class OrderObserver
             return;
         }
 
-        $mailData = [
-            'creator' => $order->orderUser,
-            'order'   => $order
-        ];
-
-        // MailService::send(
-        //     recipients: $mailData['creator'],
-        //     userMailableClass: OrderReceiver::class,
-        //     data: $mailData,
-        //     queue: true,
-        //     includeAdmin: true,
-        //     adminMailableClass: OrderAdmin::class
-        // );
+        // Send delivery confirmation email with invoice when order is delivered
+        if ($newStatus === OrderStatusEnum::DELIVERED->value) {
+            if ($order->orderUser && $order->orderUser->email) {
+                try {
+                    \Illuminate\Support\Facades\Mail::to($order->orderUser->email)
+                        ->queue(new OrderDeliveryConfirmation($order));
+                } catch (\Exception $e) {
+                    \Illuminate\Support\Facades\Log::error('Failed to send delivery confirmation email', [
+                        'order_id' => $order->id,
+                        'error'    => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
     }
 
     /**

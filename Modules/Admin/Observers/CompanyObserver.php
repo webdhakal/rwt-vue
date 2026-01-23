@@ -28,24 +28,13 @@ class CompanyObserver
         }
 
         if (!request()->has('is_site')) {
-            $site = request()->auth
+            request()->auth
                 ->sites()
-                ->wherePivot('is_active', true)
-                ->first();
+                ->update([
+                    'parent_id' => $company->id,
+                ]);
 
-            if (!$site) {
-                return;
-            }
-
-            $site->update([
-                'parent_id' => $company->id,
-                // 'custom_fields' => array_merge(
-                //     $site->custom_fields ?? [],
-                //     ['is_address' => false]
-                // ),
-            ]);
-
-            // switch company
+            // switch company - if company is created
             app(SwitchCompanyAction::class)(
                 request(),
                 $company->uuid

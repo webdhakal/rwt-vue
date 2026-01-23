@@ -61,8 +61,8 @@ require_once __DIR__ . '/extra.php';
 Route::get('logs', [\Rap2hpoutre\LaravelLogViewer\LogViewerController::class, 'index']);
 
 // ckeditor
-Route::post('upload/uploads/image', [FileController::class, 'uploadImage'])->name('upload.ckeditor.image')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
-Route::post('upload/uploads/remove/image', [FileController::class, 'removeImage'])->name('upload.image.remove')->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);;
+Route::post('upload/uploads/image', [FileController::class, 'uploadImage'])->name('upload.ckeditor.image')->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
+Route::post('upload/uploads/remove/image', [FileController::class, 'removeImage'])->name('upload.image.remove')->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);;
 Route::get('/uploads/image/{fileName?}', [FileController::class, 'getImage'])->name('storage.image');
 
 Route::middleware(['auth'])->group(function () {

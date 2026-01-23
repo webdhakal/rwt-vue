@@ -55,6 +55,22 @@ class Category extends Model
         $this->addMediaCollection('files')->singleFile();
     }
 
+    public function getRootCategoryAttribute()
+    {
+        $category = $this;
+
+        // Safety limit - prevent infinite loop if data is broken
+        $safety = 0;
+        $maxDepth = 4;
+
+        while ($category->parent_id !== null && $safety < $maxDepth) {
+            $category = $category->parent;
+            $safety++;
+        }
+
+        return $category;
+    }
+
     public function headParent(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'id')->where('is_parent', true);
