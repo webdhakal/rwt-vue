@@ -47,18 +47,23 @@ class ProductRepository extends BaseRepository implements ProductRepositoryInter
     public function getSidebarHavingProducts()
     {
         return Cache::remember('sidebar_product_filters', now()->addDays(10), function () {
+            $attributes = Product::whereHas('variants')
+                ->with('variants')
+                ->get()
+                ->flatMap(fn($product) => $product->attributes)
+                ->groupBy('name')
+                ->map(function ($items, $name) {
+                    return [
+                        'name' => $name,
+                        'values' => $items
+                            ->flatMap(fn($item) => $item['values'])
+                            ->unique('code')
+                            ->values(),
+                    ];
+                })
+                ->values()
+                ->toArray();
 
-            // COLORS (must have product variants)
-            $colors = Color::whereHas('variants.product')
-                ->select('color_code', 'slug')
-                ->distinct()
-                ->get();
-
-            // SIZES
-            $sizes = Size::whereHas('variants.product')
-                ->select('size_code', 'slug')
-                ->distinct()
-                ->get();
 
             // BRANDS
             $brands = Brand::whereHas('products')
@@ -104,8 +109,7 @@ class ProductRepository extends BaseRepository implements ProductRepositoryInter
                 ->get();
 
             return [
-                'colors'     => $colors,
-                'sizes'      => $sizes,
+                'attributes' => $attributes,
                 'brands'     => $brands,
                 'badges'     => $badges,
                 'categories' => $categories,
